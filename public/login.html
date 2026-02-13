@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgriSense | Login</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+<!-- Firebase SDK v10 compat -->
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+    font-family: 'Poppins', sans-serif;
+    background: linear-gradient(rgba(0,0,0,0.55), rgba(0,0,0,0.55)),
+                url('https://images.unsplash.com/photo-1500382017468-9049fed747ef?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80');
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.login-card {
+    background: rgba(255,255,255,0.12);
+    backdrop-filter: blur(15px);
+    border: 1px solid rgba(255,255,255,0.2);
+    padding: 50px 40px;
+    border-radius: 20px;
+    box-shadow: 0 15px 35px rgba(0,0,0,0.6);
+    text-align: center;
+    width: 400px;
+}
+
+.logo-icon { font-size: 50px; color: #2ecc71; margin-bottom: 10px; }
+.login-card h1 { color: #ffffff; font-size: 36px; margin:0; letter-spacing:2px; text-transform:uppercase; text-shadow:2px 2px 5px rgba(0,0,0,0.3);}
+.login-card h2 { color: #2ecc71; margin-bottom:30px; font-size:18px; font-weight:400; }
+.input-group { position: relative; margin-bottom: 20px; }
+.input-group i { position: absolute; left:15px; top:50%; transform: translateY(-50%); color:#2ecc71; }
+.login-input {
+    width: 100%; padding:15px 15px 15px 45px;
+    background: rgba(0,0,0,0.3); border:1px solid rgba(255,255,255,0.3);
+    border-radius:30px; outline:none; color:white; font-size:16px; transition:0.3s;
+}
+.login-input:focus {
+    border-color: #2ecc71;
+}
+
+.login-btn {
+    width:100%; padding:15px; background: linear-gradient(to right,#2ecc71,#27ae60);
+    color:white; border:none; border-radius:30px; cursor:pointer;
+    font-weight:bold; font-size:18px; margin-top:10px; text-transform:uppercase; transition:0.4s;
+}
+.signup-link { margin-top:20px; display:block; color:#ffffff; text-decoration:none; font-size:14px; transition:0.3s;}
+.signup-link span { color:#2ecc71; font-weight:bold; }
+.signup-link:hover { text-decoration:underline; }
+.footer-text { color: rgba(255,255,255,0.7); margin-top:25px; font-size:11px; }
+.message { margin-top: 10px; font-size: 14px; }
+.success { color: #2ecc71; }
+.error { color: #ff4d4d; }
+</style>
+</head>
+<body>
+
+<div class="login-card">
+    <div class="logo-icon"><i class="fas fa-seedling"></i></div>
+    <h1>AgriSense</h1>
+    <h2>Login Access</h2>
+    
+    <div class="input-group">
+        <i class="fas fa-envelope"></i>
+        <input type="email" id="email" placeholder="Email Address" class="login-input">
+    </div>
+    
+    <div class="input-group">
+        <i class="fas fa-lock"></i>
+        <input type="password" id="password" placeholder="Password" class="login-input">
+    </div>
+    
+    <button class="login-btn" id="loginBtn">
+        Login <i class="fas fa-arrow-right" style="margin-left:10px;"></i>
+    </button>
+
+    <div id="message" class="message"></div>
+
+    <a href="register.html" class="signup-link">Don't have an account? <span>Create Account</span></a>
+
+    <div class="footer-text">&copy; 2026 Tap Rain Farm Project</div>
+</div>
+
+<script>
+// Firebase config
+const firebaseConfig = {
+  apiKey: "AIzaSyA6TNDEPcBhwV9mCP4LlJfqM4Gumm8C6i4",
+  authDomain: "agrisense-3e15d.firebaseapp.com",
+  databaseURL: "https://agrisense-3e15d-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "agrisense-3e15d",
+  storageBucket: "agrisense-3e15d.appspot.com",
+  messagingSenderId: "624459709274",
+  appId: "1:624459709274:web:8a73d8c102ae81a7539163"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+
+function loginUser() {
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value.trim();
+    const messageDiv = document.getElementById("message");
+
+    if (!email || !password) {
+        messageDiv.innerHTML = "Please fill in all fields.";
+        messageDiv.className = "message error";
+        return;
+    }
+
+    auth.signInWithEmailAndPassword(email, password)
+        .then(() => {
+            messageDiv.innerHTML = "Login Successful! Redirecting...";
+            messageDiv.className = "message success";
+            setTimeout(() => { window.location.href = "index.html"; }, 1000);
+        })
+        .catch((error) => {
+            messageDiv.innerHTML = error.message;
+            messageDiv.className = "message error";
+        });
+}
+
+// 🔹 Trigger login when pressing Enter
+document.addEventListener('keydown', function(event) {
+    if (event.key === "Enter") {
+        loginUser();
+    }
+});
+
+// 🔹 Trigger login by clicking the button
+document.getElementById("loginBtn").addEventListener("click", loginUser);
+</script>
+
+</body>
+</html>

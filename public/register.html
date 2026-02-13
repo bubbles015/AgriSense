@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgriSense | Register</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+
+<style>
+* { box-sizing: border-box; margin:0; padding:0; }
+
+body {
+    font-family: 'Poppins', sans-serif;
+    background: linear-gradient(rgba(0,0,0,0.55), rgba(0,0,0,0.55)),
+                url('https://images.unsplash.com/photo-1500382017468-9049fed747ef?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80');
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.login-card {
+    background: rgba(255,255,255,0.12);
+    backdrop-filter: blur(15px);
+    -webkit-backdrop-filter: blur(15px);
+    border: 1px solid rgba(255,255,255,0.2);
+    padding: 40px;
+    border-radius: 20px;
+    text-align: center;
+    width: 400px;
+}
+
+.logo-icon { font-size: 40px; color: #2ecc71; margin-bottom:10px; }
+.login-card h1 { color:#ffffff; font-size:32px; text-transform:uppercase; letter-spacing:2px; }
+.login-card h2 { color:#2ecc71; margin-bottom:25px; font-size:16px; }
+.input-group { position: relative; margin-bottom:15px; }
+.input-group i { position:absolute; left:15px; top:50%; transform:translateY(-50%); color:#2ecc71; }
+.login-input {
+    width:100%; padding:12px 12px 12px 45px;
+    background: rgba(0,0,0,0.3);
+    border:1px solid rgba(255,255,255,0.3);
+    border-radius:30px;
+    color:white; outline:none;
+}
+.login-btn {
+    width:100%; padding:15px;
+    background: linear-gradient(to right, #2ecc71, #27ae60);
+    color:white; border:none; border-radius:30px;
+    cursor:pointer; font-weight:bold; text-transform:uppercase;
+}
+.signup-link { margin-top:20px; display:block; color:#ffffff; text-decoration:none; font-size:14px; }
+.signup-link span { color:#2ecc71; font-weight:bold; }
+
+.message { margin-top:10px; font-size:14px; }
+.success { color:#2ecc71; }
+.error { color:#ff4d4d; }
+</style>
+</head>
+<body>
+
+<div class="login-card">
+    <div class="logo-icon"><i class="fas fa-user-plus"></i></div>
+    <h1>AgriSense</h1>
+    <h2>Create New Account</h2>
+
+    <div class="input-group">
+        <i class="fas fa-user"></i>
+        <input type="text" id="fullname" placeholder="Full Name" class="login-input">
+    </div>
+
+    <div class="input-group">
+        <i class="fas fa-envelope"></i>
+        <input type="email" id="email" placeholder="Email Address" class="login-input">
+    </div>
+
+    <div class="input-group">
+        <i class="fas fa-lock"></i>
+        <input type="password" id="password" placeholder="Password" class="login-input">
+    </div>
+
+    <button class="login-btn" onclick="registerUser()">Register Now</button>
+
+    <div id="message" class="message"></div>
+
+    <a href="login.html" class="signup-link">Already have an account? <span>Login here</span></a>
+</div>
+
+<script>
+// 🔥 FIREBASE CONFIG
+const firebaseConfig = {
+  apiKey: "AIzaSyA6TNDEPcBhwV9mCP4LlJfqM4Gumm8C6i4",
+  authDomain: "agrisense-3e15d.firebaseapp.com",
+  databaseURL: "https://agrisense-3e15d-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "agrisense-3e15d",
+  storageBucket: "agrisense-3e15d.firebasestorage.app",
+  messagingSenderId: "624459709274",
+  appId: "1:624459709274:web:8a73d8c102ae81a7539163"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const database = firebase.database();
+
+function registerUser() {
+    const fullname = document.getElementById("fullname").value;
+    const email = document.getElementById("email").value;
+    const password = document.getElementById("password").value;
+    const messageDiv = document.getElementById("message");
+
+    if (!fullname || !email || !password) {
+        messageDiv.innerHTML = "Please fill in all fields.";
+        messageDiv.className = "message error";
+        return;
+    }
+
+    auth.createUserWithEmailAndPassword(email, password)
+    .then((userCredential) => {
+        const user = userCredential.user;
+
+        // Save extra info sa Realtime Database
+        database.ref("users/" + user.uid).set({
+            fullname: fullname,
+            email: email,
+            role: "farmer",
+            createdAt: new Date().toISOString()
+        });
+
+        messageDiv.innerHTML = "Account created successfully! Redirecting...";
+        messageDiv.className = "message success";
+
+        setTimeout(() => {
+            window.location.href = "login.html";
+        }, 2000);
+    })
+    .catch((error) => {
+        messageDiv.innerHTML = error.message;
+        messageDiv.className = "message error";
+    });
+}
+</script>
+
+</body>
+</html>

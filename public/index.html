@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgriSense | Dashboard</title>
+
+<!-- React + Babel -->
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+
+<!-- Font Awesome -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+<style>
+:root { 
+    --primary: #4CAF50; 
+    --primary-dark: #22a347;
+    --danger: #ef4444;
+    --nav-dark: #1e293b;
+    --bg: #eef2f7;
+    --modal-bg: #ffffff;
+    --input-bg: #f1f5f9;
+    --btn-hover: #3e8e41;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin:0;
+    font-family:'Segoe UI', sans-serif;
+    background:var(--bg);
+}
+
+/* NAVBAR */
+.navbar {
+    background:var(--nav-dark);
+    padding:1rem 2.5rem;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    position:fixed;
+    top:0;
+    width:100%;
+    z-index:1000;
+}
+
+.nav-left { display:flex; flex-direction:column; }
+.nav-left h2 { margin:0; color:#fff; }
+.nav-left small { color:rgba(255,255,255,0.6); font-size:0.9rem; }
+
+.logout-btn {
+    background:var(--danger);
+    color:white;
+    border:none;
+    padding:8px 16px;
+    border-radius:12px;
+    font-weight:600;
+    cursor:pointer;
+    transition:0.3s;
+    display:flex;
+    align-items:center;
+    gap:8px;         
+}
+.logout-btn:hover { background:#dc2626; }
+
+/* ADD DEVICE BUTTON - BACK TO ORIGINAL GREEN STYLE */
+.add-device-btn{
+    position:fixed;
+    top:90px;
+    left:40px;
+    background:var(--primary);
+    color:white;
+    border:none;
+    padding:12px 18px;
+    border-radius:12px;
+    cursor:pointer;
+    font-weight:600;
+    box-shadow:0 10px 20px rgba(0,0,0,0.15);
+    z-index:999;
+    transition:0.3s;
+}
+.add-device-btn:hover{
+    background: var(--primary-dark);
+    transform:translateY(-2px);
+}
+
+/* DEVICE GRID */
+.device-container{
+    padding:150px 40px 40px 40px;
+    display:flex;
+    flex-direction:row;
+    gap:20px;
+    overflow-x:auto;
+}
+
+/* DEVICE CARD */
+.device-card{
+    background:#ffffff;
+    border-radius:20px;
+    padding:15px 20px;
+    box-shadow:0 8px 20px rgba(0,0,0,0.08);
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+    min-width:280px;
+}
+
+.card-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:10px;
+}
+
+.time-badge{
+    background:#f1f5f9;
+    padding:5px 10px;
+    border-radius:18px;
+    font-size:12px;
+}
+
+.device-name { font-weight:600; font-size:1rem; margin-bottom:5px; }
+
+.device-location {
+    font-size:0.85rem;
+    color:#3b82f6;
+    display:flex;
+    align-items:center;
+    gap:6px;
+    margin-bottom:10px;
+}
+
+.moisture-main{
+    display:flex;
+    align-items:center;
+    justify-content:flex-start;
+    gap:10px;
+    margin-bottom:12px;
+}
+
+.moisture-main i{ font-size:28px; color:#3b82f6; }
+.moisture-main h1{ margin:0; font-size:28px; font-weight:700; }
+
+.progress-bar{
+    height:12px;
+    background:#e2e8f0;
+    border-radius:20px;
+    overflow:hidden;
+    margin-bottom:12px;
+}
+.progress-fill{
+    height:100%;
+    background:linear-gradient(90deg,#6ee7b7,#22c55e);
+    transition:width 0.5s ease;
+}
+
+.stats-container{
+    display:flex;
+    justify-content:space-between;
+    margin-bottom:12px;
+}
+.stat-box{
+    flex:1;
+    background:#f8fafc;
+    padding:10px;
+    border-radius:12px;
+    text-align:left;
+    margin-right:10px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+}
+.stat-box:last-child { margin-right:0; }
+.stat-box h4{ font-size:0.85rem; margin-bottom:4px; color:#374151; flex-basis:100%; }
+.stat-box p{ font-size:1rem; margin:0; font-weight:600; color:#111827; display:flex; align-items:center; gap:5px; }
+
+.stat-box i{ font-size:18px; color:#3b82f6; }
+
+.valve-btn{ padding:8px; border:none; border-radius:22px; font-weight:700; cursor:pointer; font-size:14px; }
+.valve-on{ background:#22c55e; color:white; width:100%; }
+.valve-off{ background:#3b82f6; color:white; width:100%; }
+
+.modal-overlay{
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,0.6);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    z-index:2000;
+}
+.modal{
+    background:var(--modal-bg);
+    border-radius:20px;
+    width:350px;
+    max-width:90%;
+    padding:0;
+    overflow:hidden;
+    box-shadow:0 15px 30px rgba(0,0,0,0.3);
+    animation:fadeIn 0.3s ease;
+}
+.modal-header{
+    background: linear-gradient(90deg,#4CAF50,#22c55e);
+    padding:20px;
+    color:white;
+    text-align:center;
+}
+.modal-header h3{ margin:0; font-size:1.3rem; }
+
+.modal-body{
+    padding:20px;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+}
+.modal-body input{
+    width:100%;
+    padding:10px;
+    border:none;
+    border-radius:12px;
+    background:var(--input-bg);
+    font-size:1rem;
+    outline:none;
+    transition:0.3s;
+}
+.modal-body input:focus{ box-shadow:0 0 5px rgba(76,175,80,0.5); }
+
+.modal-footer{
+    display:flex;
+    justify-content:space-between;
+    padding:20px;
+    background:#f1f5f9;
+}
+.modal-footer button{
+    flex:1;
+    padding:10px 0;
+    margin:0 5px;
+    border:none;
+    border-radius:12px;
+    cursor:pointer;
+    font-weight:600;
+    font-size:1rem;
+    transition:0.3s;
+}
+.modal-footer button:first-child{
+    background:var(--primary);
+    color:white;
+}
+.modal-footer button:first-child:hover{
+    background:var(--primary-dark);
+}
+.modal-footer button:last-child{
+    background:#ef4444;
+    color:white;
+}
+.modal-footer button:last-child:hover{
+    background:#dc2626;
+}
+
+@keyframes fadeIn{
+    from {opacity:0; transform:translateY(-20px);}
+    to {opacity:1; transform:translateY(0);}
+}
+</style>
+</head>
+
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect } = React;
+
+// Firebase config
+const firebaseConfig = {
+  apiKey: "AIzaSyA6TNDEPcBhwV9mCP4LlJfqM4Gumm8C6i4",
+  authDomain: "agrisense-3e15d.firebaseapp.com",
+  databaseURL: "https://agrisense-3e15d-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "agrisense-3e15d",
+};
+
+// Initialize Firebase
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.database();
+
+// Dashboard Component
+const Dashboard = () => {
+    const [showModal,setShowModal] = useState(false);
+    const [sensors,setSensors] = useState([]);
+    const [deviceId,setDeviceId] = useState("");
+    const [deviceName,setDeviceName] = useState("");
+    const [location,setLocation] = useState("");
+
+    useEffect(()=>{
+        auth.onAuthStateChanged(user=>{
+            if(!user) window.location.href = "login.html";
+        });
+    },[]);
+
+    useEffect(()=>{
+        db.ref("devices").on("value", snapshot=>{
+            const data = snapshot.val();
+            setSensors(data ? Object.values(data) : []);
+        });
+    },[]);
+
+    const handleSave = () => {
+        if(!deviceId || !deviceName) return alert("Complete fields");
+        db.ref("devices/"+deviceId).set({
+            id: deviceId,
+            name: deviceName,
+            loc: location,
+            moisture: 0,
+            temp: 0,
+            hum: 0,
+            valve: false
+        });
+        setDeviceId(""); setDeviceName(""); setLocation(""); setShowModal(false);
+    };
+
+    const toggleValve = (device) => {
+        const newValve = !device.valve;
+        db.ref("devices/"+device.id).update({valve:newValve});
+
+        if(newValve){
+            const intervalId = setInterval(()=>{
+                db.ref("devices/"+device.id).once("value").then(snap=>{
+                    const current = snap.val();
+                    if(current.valve && current.moisture<100){
+                        const newMoisture = Math.min(current.moisture+2,100);
+                        db.ref("devices/"+device.id).update({moisture:newMoisture});
+                    } else {
+                        clearInterval(intervalId);
+                        db.ref("devices/"+device.id).update({valve:false});
+                    }
+                });
+            },1000);
+        }
+    };
+
+    useEffect(()=>{
+        const interval = setInterval(()=>{
+            sensors.forEach(device=>{
+                if(device.moisture>0 && !device.valve){
+                    db.ref("devices/"+device.id).update({moisture: Math.max(device.moisture-0.1,0)});
+                }
+            });
+        },2000);
+        return ()=>clearInterval(interval);
+    },[sensors]);
+
+    const handleLogout = () => {
+        if(window.confirm("Are you sure you want to logout?")) {
+            auth.signOut().then(()=> window.location.href="login.html");
+        }
+    };
+
+    return(
+        <div>
+            <nav className="navbar">
+                <div className="nav-left">
+                    <h2>AGRI<span style={{color:'#4CAF50'}}>SENSE</span></h2>
+                    <small>TAP RAIN FARM DASHBOARD</small>
+                </div>
+                <button className="logout-btn" onClick={handleLogout}>
+                   <i className="fa-solid fa-right-from-bracket"></i> Logout
+                </button>
+            </nav>
+
+            <button className="add-device-btn" onClick={()=>setShowModal(true)}>
+                + Add Device
+            </button>
+
+            <div className="device-container">
+                {sensors.map(device=>(
+                    <div className="device-card" key={device.id}>
+                        <div className="card-header">
+                            <h3>Soil Moisture</h3>
+                            <div className="time-badge">{new Date().toLocaleTimeString()}</div>
+                        </div>
+
+                        <div className="device-name">{device.name}</div>
+
+                        <div className="device-location">
+                            <i className="fa-solid fa-location-dot"></i>
+                            {device.loc || "No location set"}
+                        </div>
+
+                        <div className="moisture-main">
+                            <i className="fa-solid fa-droplet"></i>
+                            <h1>{device.moisture?.toFixed(0)}%</h1>
+                        </div>
+
+                        <div className="progress-bar">
+                            <div className="progress-fill" style={{width:`${device.moisture}%`}}></div>
+                        </div>
+
+                        <div className="stats-container">
+                            <div className="stat-box">
+                                <i className="fa-solid fa-water"></i>
+                                <div>
+                                    <h4>Humidity</h4>
+                                    <p>{device.hum?.toFixed(1)}%</p>
+                                </div>
+                            </div>
+                            <div className="stat-box">
+                                <i className="fa-solid fa-temperature-half"></i>
+                                <div>
+                                    <h4>Temperature</h4>
+                                    <p>{device.temp?.toFixed(1)}°C</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button
+                            className={`valve-btn ${device.valve?"valve-on":"valve-off"}`}
+                            onClick={()=>toggleValve(device)}
+                        >
+                            {device.valve?"IRRIGATING...":"WATER NOW"}
+                        </button>
+                    </div>
+                ))}
+            </div>
+
+            {showModal && (
+                <div className="modal-overlay">
+                    <div className="modal">
+                        <div className="modal-header">
+                            <h3>Add New Device</h3>
+                        </div>
+                        <div className="modal-body">
+                            <input placeholder="Device ID" value={deviceId} onChange={e=>setDeviceId(e.target.value)} />
+                            <input placeholder="Device Name" value={deviceName} onChange={e=>setDeviceName(e.target.value)} />
+                            <input placeholder="Location" value={location} onChange={e=>setLocation(e.target.value)} />
+                        </div>
+                        <div className="modal-footer">
+                            <button onClick={handleSave}>Save</button>
+                            <button onClick={()=>setShowModal(false)}>Cancel</button>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+};
+
+ReactDOM.createRoot(document.getElementById('root')).render(<Dashboard />);
+</script>
+</body>
+</html>
